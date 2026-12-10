@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>A Random Piece of Earth</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- full screen map -->
+  <div id="map"></div>
+
+  <!-- title and event info -->
+  <header id="top-left" >
+    <h1>A Random Piece of Earth</h1>
+    <div id="event-info">
+      <h2 id="event-title">Your next discovery awaits.</h2>
+      <p id="event-details"></p>
+    </div>
+  </header>
+
+  <!-- minimap -->
+  <div id="minimap"></div>
+
+  <!-- message stack -->
+  <div id="toast-stack"></div>
+
+  <!-- bottom dock: discover button + 30-day memory timeline -->
+  <footer id="bottom-dock" class="glass">
+    <button id="discover-button">Show Me Something</button>
+    <div id="timeline-container">
+      <div id="timeline-track"></div>
+      <div id="timeline-labels">
+        <span>30 DAYS AGO</span>
+        <span>TODAY</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

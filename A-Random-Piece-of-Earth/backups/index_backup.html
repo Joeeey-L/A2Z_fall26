@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>A Random Piece of Earth</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+  <h1>A Random Piece of Earth</h1>
+  <p>An unexpected encounter with our living planet.</p>
+
+  <button id="discover-button">SHOW ME SOMETHING</button>
+
+  <div id="event-info">
+    <h2 id="event-title">Your next discovery awaits.</h2>
+    <p id="event-details"></p>
+  </div>
+
+  <div id="minimap"></div>
+  <div id="map"></div>
+
+  <div id="event-narrative"></div>
+  <div id="satellite-info"></div>
+
+  <div id="timeline-container">
+    <div id="timeline-track"></div>
+    <div id="timeline-labels">
+      <span>30 days ago</span>
+      <span>Today</span>
+    </div>
+  </div>
+
+
+  <!-- Leaflet JavaScript -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script src="script.js"></script>
+</body>
+</html>
