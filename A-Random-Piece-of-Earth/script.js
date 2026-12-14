@@ -1,54 +1,44 @@
 // // NASA EONET API
-// const API_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open";
-// const API_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=20&days=20";
 const API_URL = "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=300&days=30&category=wildfires,volcanoes,drought,dustHaze,floods,landslides,waterColor";
-// add filters
-
-
 
 // Map
 const map = L.map("map").setView([20, 0], 2);
 
-// const GIBS_URL = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/2024-01-01/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"; // SNPP is retired
-// const GIBS_URL = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/2024-01-01/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg"; // NOAA20 is active
 const ESRI_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 
 const gibsLayer = L.tileLayer("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{time}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg", {
   attribution: "NASA GIBS",
-  time:"2026-12-07", //default date yesterday
+  time: "2026-12-07",
   maxNativeZoom: 9,
   maxZoom: 18
 }).addTo(map);
+
 const esriLayer = L.tileLayer(ESRI_URL, { attribution: "Tiles &copy; Esri", maxZoom: 18 });
 
 const baseMaps = {
   "NASA GIBS": gibsLayer,
-  "Esri": esriLayer,
-  // "Sentinel-2": realtimeSentinelLayer,
+  "Esri": esriLayer
 };
 L.control.layers(baseMaps).addTo(map);
 
-
 let marker;
-
+let currentLayer = "NASA GIBS";
+let currentEvent = null;
 
 // ------------- Paragraphs and narrative ---------------
-// layer info
 const satelliteInfo = {
   "NASA GIBS": "<strong>NASA GIBS (NOAA-20 VIIRS)</strong>: A polar-orbiting satellite circling Earth from pole to pole at ~824 km altitude. It stitches together a complete daytime global image every 24 hours—ideal for tracking smoke, dust plumes, and daily changes.",
   "Esri": "<strong>Esri World Imagery</strong>: A high-resolution global mosaic combining commercial satellite and aerial photography from recent years. Best for zooming in to inspect terrain details like craters, rivers, and landslide scars."
 };
 
-// function updateSatelliteInfo(layerName) {
-//   const infoBox = document.getElementById("satellite-info");
-//   infoBox.innerHTML = satelliteInfo[layerName] || "";
-// }
 function updateSatelliteInfo(layerName) {
   pushToast(satelliteInfo[layerName]);
 }
 
 map.on("baselayerchange", function (e) {
+  currentLayer = e.name;
   updateSatelliteInfo(e.name);
+  renderBranches("root");
 });
 
 function pushToast(htmlContent) {
@@ -60,13 +50,13 @@ function pushToast(htmlContent) {
   item.innerHTML = htmlContent;
   stack.appendChild(item);
 
-  while (stack.children.length > 3) {
-    stack.removeChild(stack.firstElementChild);
-  }
+  // automatically go to the latest message
+  stack.scrollTop = stack.scrollHeight;
+  return item;
 }
-// default to showing NASA GIBS info on page load
-updateSatelliteInfo("NASA GIBS");
 
+// show GIBS info on initial load
+updateSatelliteInfo("NASA GIBS");
 
 // translate json into readable narrative
 function buildNarrative(event, categoryId, eventDate, lat, lng) {
@@ -86,9 +76,7 @@ function buildNarrative(event, categoryId, eventDate, lat, lng) {
   return templates[categoryId] || `A natural event (${event.title}) was recorded at ${latStr}, ${lngStr} on ${eventDate}.`;
 }
 
-
 // ------------- Minimap functionality ---------------
-// zoom scale by category
 const zoomByCategory = {
   dustHaze: 5,
   waterColor: 6,
@@ -99,7 +87,6 @@ const zoomByCategory = {
   landslides: 12
 };
 
-// initialize the minimap
 const miniMap = L.map("minimap", {
   center: [0, 0],
   zoom: -0.75,
@@ -125,10 +112,9 @@ const miniMarker = L.circleMarker([0, 0], {
   opacity: 0
 }).addTo(miniMap);
 
-
-
 // ------------- Event display and interaction ---------------
 function displayEvent(event) {
+  currentEvent = event;
   const category = event.categories[0].title;
   const categoryId = event.categories[0].id;
   const latestGeometry = event.geometry[event.geometry.length - 1];
@@ -149,27 +135,20 @@ function displayEvent(event) {
   }
   marker = L.marker([latitude, longitude]).addTo(map);
 
-  // document.getElementById("event-narrative").textContent = "";
-
-  // marker.on("click", function () {
-  //   const narrative = buildNarrative(event, categoryId, eventDate, latitude, longitude);
-  //   document.getElementById("event-narrative").textContent = narrative;
-  // });
-
   marker.on("click", function () {
     const narrative = buildNarrative(event, categoryId, eventDate, latitude, longitude);
     pushToast(narrative);
+    renderBranches("root");
   });
 
   miniMarker.setLatLng([latitude, longitude]);
   miniMarker.setStyle({ opacity: 1, fillOpacity: 1 });
 
-  // record the event in the timeline
   addToTimeline(event);
   highlightTimelineDot(event.id);
+  renderBranches("root");
 }
 
-// cache events to avoid repeated API calls
 let cachedEvents = [];
 
 async function getEvents() {
@@ -190,9 +169,7 @@ async function getEvents() {
     }
 
     const randomIndex = Math.floor(Math.random() * cachedEvents.length);
-    const randomEvent = cachedEvents[randomIndex];
-
-    displayEvent(randomEvent);
+    displayEvent(cachedEvents[randomIndex]);
 
   } catch (error) {
     console.error("Error fetching events:", error);
@@ -200,19 +177,11 @@ async function getEvents() {
   }
 }
 
-// button interaction
-const discoverButton = document.getElementById("discover-button");
-
-discoverButton.addEventListener("click", function () {
-  getEvents();
-});
-
-
+document.getElementById("discover-button").addEventListener("click", getEvents);
 
 // ------------- Timeline functionality ---------------
-
 const TIMELINE_DAYS = 30;
-let exploredEvents = []; // reset when the page is refreshed
+let exploredEvents = [];
 
 function addToTimeline(event) {
   if (exploredEvents.some(e => e.id === event.id)) return;
@@ -222,8 +191,6 @@ function addToTimeline(event) {
   const eventDateObj = new Date(latestGeometry.date);
   const eventDateStr = latestGeometry.date.split("T")[0];
 
-  // calculate the position of the dot on the timeline 
-  // based on how many days ago the event occurred
   const now = new Date();
   const daysAgo = (now - eventDateObj) / (1000 * 60 * 60 * 24);
   const percent = Math.max(2, Math.min(98, 100 - (daysAgo / TIMELINE_DAYS) * 100));
@@ -232,17 +199,152 @@ function addToTimeline(event) {
   dot.className = "timeline-dot";
   dot.dataset.eventId = event.id;
   dot.style.left = `${percent}%`;
-  dot.title = `${eventDateStr}`; // clue for the user about the date of the event
-  dot.addEventListener("click", function () {
-    displayEvent(event);
-  });
+  dot.title = `${eventDateStr}`;
+  dot.addEventListener("click", () => displayEvent(event));
 
   document.getElementById("timeline-track").appendChild(dot);
 }
 
-// highlight the current event on the timeline
 function highlightTimelineDot(eventId) {
   document.querySelectorAll(".timeline-dot").forEach(dot => {
     dot.classList.toggle("active", dot.dataset.eventId === eventId);
   });
 }
+
+// ------------- Interactive Branching Log & Wikipedia ---------------
+const causeByCategory = {
+  wildfires: "Wildfires typically ignite from lightning or human activity and spread rapidly across dry vegetation under warm, windy conditions.",
+  volcanoes: "Volcanic activity occurs when magma, ash, and gases rise through fractures in Earth's crust, often along tectonic plate boundaries.",
+  drought: "Drought develops over prolonged periods of below-average precipitation, gradually depleting soil moisture and surface water.",
+  dustHaze: "Strong surface winds lift fine mineral dust from arid basins into the atmosphere, carrying plumes thousands of kilometers.",
+  floods: "Flooding happens when intense rainfall, rapid snowmelt, or storm surges overwhelm the capacity of local river basins and soils.",
+  landslides: "Landslides are triggered when gravity overcomes slope stability—often following heavy rain, earthquakes, or terrain erosion.",
+  waterColor: "Shifts in water color from orbit usually signal dense algal blooms, river sediment runoff, or suspended glacial flour."
+};
+
+const wikiTopicByCategory = {
+  wildfires: "Wildfire",
+  volcanoes: "Volcano",
+  drought: "Drought",
+  dustHaze: "Dust_storm",
+  floods: "Flood",
+  landslides: "Landslide",
+  waterColor: "Algal_bloom"
+};
+
+// change map layer and update narrative
+function switchLayer(targetName) {
+  if (currentLayer === targetName) return;
+  if (targetName === "Esri") {
+    map.removeLayer(gibsLayer);
+    esriLayer.addTo(map);
+  } else {
+    map.removeLayer(esriLayer);
+    gibsLayer.addTo(map);
+  }
+  currentLayer = targetName;
+}
+
+// access Wikipedia summary for a given topic
+async function fetchWikiSummary(topic) {
+  const loading = pushToast("Fetching background from Wikipedia...");
+  try {
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topic)}`);
+    const data = await res.json();
+    if (data.extract) {
+      loading.innerHTML = `<strong>Wikipedia: ${data.title}</strong>${data.extract}`;
+    } else {
+      loading.textContent = "No Wikipedia summary available for this topic.";
+    }
+  } catch (err) {
+    loading.textContent = "Unable to reach Wikipedia right now.";
+  }
+}
+
+// branch selector for interactive log messages
+function renderBranches(node) {
+  const container = document.getElementById("branch-options");
+  container.innerHTML = "";
+
+  const otherLayer = currentLayer === "NASA GIBS" ? "Esri" : "NASA GIBS";
+  let options = [];
+
+  if (node === "root") {
+    if (currentEvent) {
+      options.push({
+        label: "How to read this view",
+        action: () => {
+          const tip = currentLayer === "NASA GIBS"
+            ? "NASA GIBS updates daily at ~375m resolution—ideal for spotting live smoke, dust, and cloud cover, though zooming in closely looks soft."
+            : "Esri shows sharp, multi-year composite terrain—great for craters and rivers, though it won't reflect today's smoke or clouds.";
+          pushToast(tip);
+          renderBranches("readView");
+        }
+      });
+      options.push({
+        label: "What causes this?",
+        action: () => {
+          const catId = currentEvent.categories[0].id;
+          pushToast(causeByCategory[catId] || "Natural Earth processes shape these events across atmosphere, land, and ocean.");
+          renderBranches("causes");
+        }
+      });
+    }
+    options.push({
+      label: "About this satellite",
+      action: () => {
+        pushToast(satelliteInfo[currentLayer]);
+        renderBranches("sensor");
+      }
+    });
+  } else if (node === "readView") {
+    options.push({
+      label: `Switch to ${otherLayer}`,
+      action: () => {
+        switchLayer(otherLayer);
+        pushToast(`Switched view to <strong>${otherLayer}</strong>. ${otherLayer === "Esri" ? "Zoom in to inspect terrain details." : "Showing daily orbital imagery."}`);
+        renderBranches("root");
+      }
+    });
+    options.push({ label: "← Back", action: () => renderBranches("root") });
+  } else if (node === "causes") {
+    options.push({
+      label: "Read Wikipedia background",
+      action: async () => {
+        const catId = currentEvent.categories[0].id;
+        await fetchWikiSummary(wikiTopicByCategory[catId] || "Earth_observation");
+        renderBranches("root");
+      }
+    });
+    options.push({ label: "← Back", action: () => renderBranches("root") });
+  } else if (node === "sensor") {
+    options.push({
+      label: "Why daily updates?",
+      action: () => {
+        pushToast("NOAA-20 orbits Earth roughly 14 times a day in a sun-synchronous orbit, scanning the entire sunlit planet once every 24 hours.");
+        renderBranches("root");
+      }
+    });
+    options.push({
+      label: `Switch to ${otherLayer}`,
+      action: () => {
+        switchLayer(otherLayer);
+        pushToast(satelliteInfo[otherLayer]);
+        renderBranches("root");
+      }
+    });
+    options.push({ label: "← Back", action: () => renderBranches("root") });
+  }
+
+  options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "branch-btn";
+    btn.textContent = opt.label;
+    btn.addEventListener("click", opt.action);
+    container.appendChild(btn);
+  });
+}
+
+// initialize the interactive branching log on page load
+renderBranches("root");

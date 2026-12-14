@@ -81,7 +81,8 @@ html, body {
   background: #0b0e15;
 }
 
-#toast-stack {
+/* interactive capsels container */
+#log-box {
   position: fixed;
   left: 24px;
   bottom: 24px;
@@ -89,8 +90,52 @@ html, body {
   width: 340px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  pointer-events: none; 
+  gap: 8px;
+  pointer-events: none;
+}
+
+#toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 560px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+#toast-stack::-webkit-scrollbar {
+  width: 4px;
+}
+
+#toast-stack::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+}
+
+#branch-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.branch-btn {
+  background: rgba(11, 14, 21, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.branch-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .toast {
@@ -125,7 +170,7 @@ html, body {
 #bottom-dock {
   position: fixed;
   bottom: 24px;
-  left: 55%;
+  left: 58%;
   transform: translateX(-50%);
   z-index: 1000;
   width: min(760px, calc(100vw - 48px));
